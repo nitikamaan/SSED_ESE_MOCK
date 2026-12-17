@@ -1,0 +1,47 @@
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: taskflow-postgres
+    env_file:
+      - .env
+    volumes:
+      - ./backend/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: taskflow-redis
+    networks:
+      - app-net
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: taskflow-backend
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - app-net
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: taskflow-frontend
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    networks:
+      - app-net
+    restart: unless-stopped
+
+networks:
+  app-net:
+    driver: bridge
