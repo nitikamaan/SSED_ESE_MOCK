@@ -1,0 +1,40 @@
+groups:
+  - name: taskflow-alerts
+    rules:
+      - alert: BackendDown
+        expr: up{job="backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TaskFlow backend is down"
+          description: "Prometheus cannot scrape the backend."
+
+      - alert: HighHTTP5xxRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status_code=~"5.."}[1m]))
+            /
+            clamp_min(sum(rate(http_requests_total[1m])), 0.001)
+          ) > 0.10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP 5xx error rate"
+          description: "More than 10 percent of application requests are failing."
+
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(http_request_duration_seconds_bucket[5m])
+            )
+          ) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High application response latency"
+          description: "The 95th percentile request latency is above 1 second."
